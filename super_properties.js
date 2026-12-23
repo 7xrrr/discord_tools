@@ -2,7 +2,7 @@
 // @name         Discord X-Super-Properties - 7xr
 // @namespace    7xr
 // @version      1.7
-// @description  يستبدل x-super-properties في ريكوستات Discord API فقط، بأرقام نسخة محدّثة تلقائيًا، ويحظر science
+// @description  Replaces x-super-properties on Discord API requests with up-to-date values and blocks science
 // @match        *://*/*
 // @run-at       document-start
 // @grant        unsafeWindow
@@ -17,23 +17,19 @@
 
   const page = unsafeWindow;
 
-  // لو السكربت مضاف مرتين، النسخة الثانية توقف هنا
   const ATTACHED_KEY = '__7xrAttached';
   if (page[ATTACHED_KEY]) {
     console.warn(`[7xr] السكربت شغّال من قبل (نسخة ${page[ATTACHED_KEY]})، تجاهلت النسخة المكررة`);
     return;
   }
-  // للقراءة فقط، عشان ما تتغير بالغلط
   Object.defineProperty(page, ATTACHED_KEY, { value: GM_info.script.version });
 
   const SUPER_NAME = 'x-super-properties';
 
-  // ---------- أرقام النسخة ----------
   const VERSION_API = 'https://cordapi.dolfi.es/api/v2/properties/windows';
-  const REFRESH_MS = 6 * 60 * 60_000; // يحدّث كل 6 ساعات
-  const RETRY_MS = 10 * 60_000; // لو فشل يعيد بعد 10 دقائق
+  const REFRESH_MS = 6 * 60 * 60_000;
+  const RETRY_MS = 10 * 60_000;
 
-  // تُستخدم إلى أن يرد الـ API أول مرة
   const FALLBACK = {
     client_version: '1.0.9275',
     os_version: '10.0.26100',
@@ -44,7 +40,6 @@
     native_build_number: 101988,
   };
 
-  // ناخذ من الرد هذي الحقول فقط، وبعد التحقق من شكلها. غير كذا نرفضه كله
   const pickVersion = (p) => {
     const text = (v, re) => typeof v === 'string' && re.test(v);
     const number = (v) => Number.isSafeInteger(v) && v > 0;
@@ -67,7 +62,7 @@
     GM_xmlhttpRequest({
       method: 'POST',
       url: VERSION_API,
-      anonymous: true, // بدون كوكيز
+      anonymous: true,
       timeout: 15_000,
       onload: (res) => {
         let version = null;
@@ -84,10 +79,8 @@
     });
   };
 
-  // ---------- معرّفات التشغيل: تثبت 12 ساعة وبعدها تتجدد ----------
   const LAUNCH_MS = 12 * 60 * 60_000;
 
-  // crypto.randomUUID ما يشتغل في صفحات http
   const uuid = () => {
     const b = crypto.getRandomValues(new Uint8Array(16));
     b[6] = (b[6] & 0x0f) | 0x40;
@@ -105,7 +98,6 @@
     return launch;
   };
 
-  // ---------- بناء القيمة: نفس ترتيب clientProperties في genrateHeaders.ts ----------
   const superProperties = () => {
     const version = currentVersion();
     const launch = currentLaunch();
@@ -134,8 +126,6 @@
     );
   };
 
-  // ---------- تحديد ريكوستات Discord API ----------
-  // discord.com و ptb و canary و discordapp.com
   const DISCORD_HOST = /^(?:(?:ptb|canary)\.)?discord(?:app)?\.com$/;
 
   const isDiscordApi = (rawUrl) => {
@@ -147,8 +137,6 @@
     }
   };
 
-  // ---------- الحظر ----------
-  // /api/science و /api/v9/science وأي رقم نسخة ثاني
   const BLOCKED_PATH = /^\/api\/(?:v\d+\/)?science\/?$/;
 
   const isBlocked = (rawUrl) => isDiscordApi(rawUrl) && BLOCKED_PATH.test(new URL(rawUrl, document.baseURI).pathname);
@@ -190,19 +178,17 @@
     if (isDiscordApi(url)) discordXhr.set(this, url);
     else discordXhr.delete(this);
 
-    // لو نفس الـ XHR استُخدم مرة ثانية، نشيل الرد الوهمي السابق
     if (blockedXhr.delete(this)) for (const key of Object.keys(FAKE_REPLY)) delete this[key];
     if (isBlocked(url)) blockedXhr.set(this, { url });
     return open.apply(this, arguments);
   };
 
-  // الريكوست المحظور ما يطلع من المتصفح، والصفحة تستلم رد 204 فاضي
   xhr.send = function () {
     const blocked = blockedXhr.get(this);
     if (!blocked) return send.apply(this, arguments);
     logBlocked('XHR', blocked.url);
     setTimeout(() => {
-      if (blockedXhr.get(this) !== blocked) return; // انلغى أو انفتح من جديد
+      if (blockedXhr.get(this) !== blocked) return;
       for (const [key, value] of Object.entries(FAKE_REPLY)) {
         Object.defineProperty(this, key, { value, configurable: true });
       }
@@ -233,6 +219,5 @@
     return true;
   };
 
-  // داخل Discord نحدّث الأرقام من أول ما تفتح الصفحة
   if (DISCORD_HOST.test(location.hostname)) refreshVersion();
 })();
