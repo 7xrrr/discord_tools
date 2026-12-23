@@ -13,7 +13,6 @@
 // @grant        GM_setClipboard
 // @connect      cordapi.dolfi.es
 // @require      https://raw.githubusercontent.com/7xrrr/discord_tools/refs/heads/main/euiz-dev-tools-fix.js
-// @require      https://cdn.jsdelivr.net/gh/7xrrr/discord_tools@main/euiz-dev-tools-fix.js
 // ==/UserScript==
 
 (function() {
